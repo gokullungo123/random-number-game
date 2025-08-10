@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guess My Number</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #2c3e50;
+        }
+
+        .container {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .game-card {
+            background-color: #34495e;
+            color: #ecf0f1;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .input-box {
+            background-color: #ecf0f1;
+            color: #2c3e50;
+        }
+
+        .btn {
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Custom Modal styling */
+        .modal {
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 100;
+        }
+
+        .modal-content {
+            background-color: #27ae60;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container p-4">
+        <div class="game-card p-8 rounded-xl w-full max-w-sm text-center">
+            <h1 class="text-3xl font-bold mb-4">Guess My Number!</h1>
+            <p class="text-gray-400 mb-6">I'm thinking of a number between 1 and 10.</p>
+            
+            <!-- Game Content -->
+            <div class="space-y-4">
+                <input type="number" id="guessInput" class="input-box w-full p-3 rounded-lg text-center font-bold text-xl" placeholder="Enter your guess" min="1" max="10">
+                <button id="checkButton" class="btn bg-blue-500 text-white w-full p-3 rounded-lg font-bold hover:bg-blue-600 focus:outline-none">
+                    Check!
+                </button>
+            </div>
+
+            <!-- Score and Result Section -->
+            <div class="flex justify-between items-center text-lg mt-6">
+                <p>Score: <span id="score" class="font-bold">10</span></p>
+                <p>High Score: <span id="highScore" class="font-bold">0</span></p>
+            </div>
+
+            <p id="resultMessage" class="text-2xl font-bold mt-6 h-8 flex items-center justify-center"></p>
+
+            <!-- Custom Modal for "You Won" -->
+            <div id="winModal" class="modal fixed inset-0 flex items-center justify-center hidden">
+                <div class="modal-content p-8 rounded-lg text-white text-center shadow-lg w-11/12 max-w-sm">
+                    <h2 class="text-4xl font-bold mb-4">🎉 YOU WON! 🎉</h2>
+                    <p class="text-xl">You guessed the correct number!</p>
+                    <button id="playAgainButton" class="btn bg-white text-green-700 font-bold p-3 rounded-lg mt-6 hover:bg-gray-200">
+                        Play Again
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- GAME VARIABLES & SETUP ---
+        
+        // Generate a random number between 1 and 10 when the page loads.
+        let secretNumber = Math.floor(Math.random() * 10) + 1;
+        let score = 10;
+        let highScore = 0;
+        
+        // --- DOM ELEMENTS ---
+        
+        // Get references to the key HTML elements using their IDs.
+        const guessInput = document.getElementById('guessInput');
+        const checkButton = document.getElementById('checkButton');
+        const resultMessage = document.getElementById('resultMessage');
+        const scoreElement = document.getElementById('score');
+        const highScoreElement = document.getElementById('highScore');
+        const winModal = document.getElementById('winModal');
+        const playAgainButton = document.getElementById('playAgainButton');
+
+        // --- GAME LOGIC ---
+
+        // Add a click event listener to the "Check!" button.
+        checkButton.addEventListener('click', function() {
+            // Get the user's guess and convert it to a number.
+            const userGuess = Number(guessInput.value);
+
+            // Validate the input: check if it's a number and within the 1-10 range.
+            if (!userGuess || userGuess < 1 || userGuess > 10) {
+                resultMessage.textContent = 'Please enter a number between 1 and 10.';
+                resultMessage.style.color = '#f39c12';
+                return;
+            }
+
+            // Check if the game is still active (score > 0).
+            if (score > 0) {
+                // Check if the user's guess is correct.
+                if (userGuess === secretNumber) {
+                    resultMessage.textContent = 'Right!';
+                    resultMessage.style.color = '#2ecc71';
+                    
+                    // Show the "You Won" modal instead of an alert.
+                    winModal.classList.remove('hidden');
+
+                    // Update the high score if the current score is higher.
+                    if (score > highScore) {
+                        highScore = score;
+                        highScoreElement.textContent = highScore;
+                    }
+
+                    // Disable the check button to prevent further guesses.
+                    checkButton.disabled = true;
+                } else {
+                    // If the guess is wrong, decrement the score.
+                    score--;
+                    scoreElement.textContent = score;
+                    resultMessage.textContent = 'Wrong!';
+                    resultMessage.style.color = '#e74c3c';
+
+                    // Check for Game Over condition.
+                    if (score === 0) {
+                        resultMessage.textContent = 'You lost! Try again.';
+                        resultMessage.style.color = '#e74c3c';
+                        checkButton.disabled = true;
+                    }
+                }
+            }
+        });
+
+        // Add a click event listener to the "Play Again" button in the modal.
+        playAgainButton.addEventListener('click', function() {
+            // Hide the modal.
+            winModal.classList.add('hidden');
+            
+            // Reset the game state.
+            resetGame();
+        });
+
+        // Function to reset all game values to their initial state.
+        function resetGame() {
+            // Generate a new secret number.
+            secretNumber = Math.floor(Math.random() * 10) + 1;
+            
+            // Reset the score to 10.
+            score = 10;
+            scoreElement.textContent = score;
+
+            // Clear the guess input field.
+            guessInput.value = '';
+
+            // Clear the result message.
+            resultMessage.textContent = '';
+            resultMessage.style.color = 'white';
+
+            // Re-enable the check button.
+            checkButton.disabled = false;
+        }
+    </script>
+</body>
+</html>
